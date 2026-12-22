@@ -262,20 +262,20 @@ Success responses are returned verbatim as
 interpretation — unlike §4.1/4.2 there is no report shaping. The one addition
 (LIN-870) is `graph_status_note`: blockquote lines **above** the JSON whenever
 `status != ok` or a `truncated_at_*` marker is present ("lower bound, never
-'no impact'; re-run with a smaller `depth`, a single seed or `scan_space`"), when
+'no impact'; re-run with a smaller `depth` or a single seed"), when
 an older server echoes `*_not_implemented` / `*_reserved_*` markers ("`x` was
-ignored (older server)"), for `scan_space_unknown:<v>` /
-`scan_space_not_applied_on_impact`, and for `staticAnalysisGap: true`. The
+ignored (older server)"), for leftover `scan_space_*` markers from an older
+server, and for `staticAnalysisGap: true`. The
 `{"data": …}` envelope is unwrapped for that check (a bare body is tolerated).
 
 | Tool | Method + path suffix | Required args | Optional args |
 |---|---|---|---|
 | `lineai-graph-capabilities` | `GET /capabilities?materializedViewId=` | — | `workspace`, `materialized_view_id` (+ camelCase alias `materializedViewId`) |
-| `lineai-graph-search` | `POST /search` | `query`/`q` or `identity_prefix` | `scan_space` (id or display name; LIN-870 server filters), `prefer_latest_scan` (LIN-870 server ranks newest scan first), `limit`, `workspace`, `materialized_view_id` — the server ranks hits (exact short name › exact name › class-like › score) and returns `hits[]` + the real `totalHitCount` |
-| `lineai-graph-impact` | `POST /impact` | `seed_node_ids` (non-empty list) | `direction` (`upstream`\|`downstream`\|`both`, server default both), `depth` (1–10, server default 3), `scan_space` (not applied on impact), `workspace`, `materialized_view_id` — response `status ok\|partial`, `truncated`, `nodeCount`, `staticAnalysisGap`, `assumptionsApplied` |
-| `lineai-graph-path-explain` | `POST /path` | `from_node_id`, `to_node_id` | `max_depth`, `scan_space`, `workspace`, `materialized_view_id` |
-| `lineai-graph-validate-change-scope` | `POST /validate-change-scope` | `seed_node_ids`, `proposed_change_summary` | `scan_space`, `workspace`, `materialized_view_id` |
-| `lineai-graph-owners` | `POST /owners` | `node_id` or `identity_prefix` | `scan_space`, `workspace`, `materialized_view_id` |
+| `lineai-graph-search` | `POST /search` | `query`/`q` or `identity_prefix` | `prefer_latest_scan` (LIN-870 server ranks newest scan first), `limit`, `workspace`, `materialized_view_id` — the server ranks hits (exact short name › exact name › class-like › score) and returns `hits[]` + the real `totalHitCount`. LIN-950: queries address the materialized view; `scan_space` is not advertised or forwarded |
+| `lineai-graph-impact` | `POST /impact` | `seed_node_ids` (non-empty list) | `direction` (`upstream`\|`downstream`\|`both`, server default both), `depth` (1–10, server default 3), `workspace`, `materialized_view_id` — response `status ok\|partial`, `truncated`, `nodeCount`, `staticAnalysisGap`, `assumptionsApplied` |
+| `lineai-graph-path-explain` | `POST /path` | `from_node_id`, `to_node_id` | `max_depth`, `workspace`, `materialized_view_id` |
+| `lineai-graph-validate-change-scope` | `POST /validate-change-scope` | `seed_node_ids`, `proposed_change_summary` | `workspace`, `materialized_view_id` |
+| `lineai-graph-owners` | `POST /owners` | `node_id` or `identity_prefix` | `workspace`, `materialized_view_id` |
 
 `graph_request` classifies failures into its own error-kind set (§7.2). A 404 is
 treated as **"graph tier not deployed"** — the graph API is newer than many Lineai
@@ -637,7 +637,7 @@ require the bearer token (`@PreAuthorize` admin-or-user).
 | `lineai-method-impact` (default since LIN-870) | `POST /api/ai-retrieval/graph/impact` | `AIGraphMcpController.impact` → `AIGraphMcpServiceImpl.impact` → `AIGraphMcpRepositoryImpl.findBoundedImpact` | `{seedNodeIds:[id], direction:"upstream", depth}`; bounded (depth ≤ 10, 500 nodes / 2000 relationships, 60 s query timeout); `status partial` + `truncated_at_*` when capped; cached per `node:mv:direction:depth`; 404 → legacy fallback below |
 | `lineai-method-impact` (legacy fallback / `LINEAI_METHOD_IMPACT_BACKEND=legacy`), `lineai-database-impact` | `GET /api/dependency/impact/full/{id}/list?viewId=` | `DependencyController.findDependencyImpact2` → `ImpactService.getImpactData` | Full incoming-relationship chain for the node. The resolved MV id **is now sent as `viewId`** to scope the traversal; cached per `{id}:{mv_id}`, `LINEAI_IMPACT_CACHE_TTL` 300 s; failures raise typed `LineaiApiError`s (§7.3) |
 | `lineai-graph-capabilities` | `GET /api/ai-retrieval/graph/capabilities?materializedViewId=` | `AIGraphMcpController.capabilities` → `AIGraphMcpServiceImpl` | Graph tier; uncached; §7.2 error kinds (404 → `not_deployed`) |
-| `lineai-graph-search` | `POST /api/ai-retrieval/graph/search` | `AIGraphMcpController.search` → `AIGraphMcpServiceImpl.search` → `AIGraphMcpRepositoryImpl.searchRanked` | camelCase body; LIN-870: ranked before paging, `hits[]`, real `totalHitCount`, `scanSpace` filter, `preferLatestScan`; uncached; §7.2 |
+| `lineai-graph-search` | `POST /api/ai-retrieval/graph/search` | `AIGraphMcpController.search` → `AIGraphMcpServiceImpl.search` → `AIGraphMcpRepositoryImpl.searchRanked` | camelCase body; LIN-870: ranked before paging, `hits[]`, real `totalHitCount`, `preferLatestScan`; uncached; §7.2. LIN-950: no `scanSpace` |
 | `lineai-graph-impact` | `POST /api/ai-retrieval/graph/impact` | `AIGraphMcpController.impact` → `AIGraphMcpServiceImpl.impact` | LIN-870: bounded directional subgraph (`direction`, `depth` default 3 max 10, `maxNodes`/`maxRelationships`), `status partial` when truncated; uncached; §7.2 |
 | `lineai-graph-path-explain` | `POST /api/ai-retrieval/graph/path` | `AIGraphMcpController.path` → `AIGraphMcpServiceImpl.path` | Shortest path within the MV; uncached; §7.2 |
 | `lineai-graph-validate-change-scope` | `POST /api/ai-retrieval/graph/validate-change-scope` | `AIGraphMcpController.validateChangeScope` → `AIGraphMcpServiceImpl.validateChangeScope` | Deterministic heuristics per the controller's `@Operation` summary; uncached; §7.2 |
