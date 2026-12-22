@@ -69,7 +69,7 @@ def graph_status_note(payload: Any) -> str:
         detail = f" ({', '.join(truncations)})" if truncations else ""
         lines.append(
             f"> **Status: {status or 'partial'}**{detail} — this result is a lower bound, not the full picture; "
-            "never read it as \"no impact\". Re-run with a smaller `depth`, a single seed, or a `scan_space` filter to tighten it."
+            "never read it as \"no impact\". Re-run with a smaller `depth` or a single seed to tighten it."
         )
     for marker in assumptions:
         if marker in _OLD_SERVER_MARKERS:
@@ -121,7 +121,6 @@ def handle_lineai_graph_search(arguments: dict | None) -> list[types.TextContent
         {
             "query": query or None,
             "identityPrefix": identity_prefix or None,
-            "scanSpace": args.get("scan_space"),
             "preferLatestScan": args.get("prefer_latest_scan"),
             "limit": args.get("limit"),
         }
@@ -141,7 +140,6 @@ def handle_lineai_graph_impact(arguments: dict | None) -> list[types.TextContent
             "seedNodeIds": seeds,
             "direction": args.get("direction"),
             "depth": args.get("depth"),
-            "scanSpace": args.get("scan_space"),
         }
     )
     body = _inject_materialized_view_id(body, args)
@@ -159,7 +157,6 @@ def handle_lineai_graph_path_explain(arguments: dict | None) -> list[types.TextC
             "fromNodeId": from_id,
             "toNodeId": to_id,
             "maxDepth": args.get("max_depth"),
-            "scanSpace": args.get("scan_space"),
         }
     )
     body = _inject_materialized_view_id(body, args)
@@ -178,7 +175,6 @@ def handle_lineai_graph_validate_change_scope(arguments: dict | None) -> list[ty
         {
             "seedNodeIds": seeds,
             "proposedChangeSummary": summary,
-            "scanSpace": args.get("scan_space"),
         }
     )
     body = _inject_materialized_view_id(body, args)
@@ -199,7 +195,6 @@ def handle_lineai_graph_owners(arguments: dict | None) -> list[types.TextContent
         {
             "nodeId": node_id,
             "identityPrefix": identity_prefix,
-            "scanSpace": args.get("scan_space"),
         }
     )
     body = _inject_materialized_view_id(body, args)

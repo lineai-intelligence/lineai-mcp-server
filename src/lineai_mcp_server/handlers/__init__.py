@@ -136,14 +136,15 @@ async def handle_list_tools() -> list[types.Tool]:
         types.Tool(
             name="lineai-graph-search",
             description="Search the Lineai knowledge graph (curated HTTP API). "
-                        "Provide `query` or `identity_prefix`; optional `scan_space`, `prefer_latest_scan`, `workspace`, `materialized_view_id`, `limit`. "
+                        "Provide `query` or `identity_prefix`; optional `prefer_latest_scan`, `workspace`, `materialized_view_id`, `limit`. "
+                        "Queries address the Default materialized view; scan spaces are ingest staging, not a query scope. "
                         "`data.nodes` is RANKED by the server: exact short-name match, then exact fully-qualified `name` match, "
                         "then class-like labels over methods and fields, then text score (and newest scan with `prefer_latest_scan`); "
                         "`data.hits[i]` describes `data.nodes[i]` with `score`, `matchKind` (exact-short-name | exact-name | fulltext) and `labelTier`. "
                         "Reading results honestly: the first class-like hit whose `name` equals the fully-qualified class name IS that class, "
                         "even when other repositories contain a class with the same simple name — report 'not indexed' ONLY when no hit "
                         "of the right label/identity exists. `data.totalHitCount` may exceed the page: when the page is full, narrow with "
-                        "`identity_prefix` or `scan_space` rather than concluding the symbol is absent. "
+                        "`identity_prefix` or a fully-qualified name rather than concluding the symbol is absent. "
                         "Results may include unresolved references (primaryLabel `UnresolvedReference`): "
                         "symbols that are referenced but could not be resolved in the view — treat them as dependency indicators. "
                         "Requires server route POST .../ai-retrieval/graph/search. "
@@ -154,7 +155,6 @@ async def handle_list_tools() -> list[types.Tool]:
                     "query": {"type": "string", "description": "Symbol or text query (alias: q). A fully-qualified name gets an exact-name boost; a simple name an exact-short-name boost."},
                     "q": {"type": "string", "description": "Alias for query"},
                     "identity_prefix": {"type": "string", "description": "Prefix of the stable graph identity (e.g. `com.acme.shell|`); identity-ordered, use it to narrow a full page"},
-                    "scan_space": {"type": "string", "description": "Optional scan space id or display name; only nodes from scans in that space are returned (unknown values are reported in `assumptionsApplied` as `scan_space_unknown:<value>` and ignored)"},
                     "workspace": _WORKSPACE_PROPERTY,
                     "materialized_view_id": _MV_ID_PROPERTY,
                     "prefer_latest_scan": {"type": "boolean", "description": "Rank the node from the newest scan first among equal matches (older servers echo `prefer_latest_scan_not_implemented`)"},
@@ -165,7 +165,7 @@ async def handle_list_tools() -> list[types.Tool]:
         types.Tool(
             name="lineai-graph-impact",
             description="Bounded graph impact from seed node ids (curated HTTP API). "
-                        "Optional `direction` (upstream|downstream|both), `depth`, `scan_space`, `workspace`, `materialized_view_id`. "
+                        "Optional `direction` (upstream|downstream|both), `depth`, `workspace`, `materialized_view_id`. "
                         "The response carries `status` (`ok` | `partial`), `assumptionsApplied` (e.g. `depth_defaulted_to_3`, "
                         "`truncated_at_500_nodes`), `truncated`, `nodeCount` and `staticAnalysisGap`. "
                         "A `partial` result is a LOWER BOUND, never 'no impact' — tighten with a smaller `depth` or a single seed. "
@@ -190,7 +190,6 @@ async def handle_list_tools() -> list[types.Tool]:
                         "maximum": 10,
                         "description": "Traversal depth; server default 3, maximum 10 — start with 1–3 for class or high-fanout seeds",
                     },
-                    "scan_space": {"type": "string", "description": "Accepted for symmetry; the server does not filter impact by scan space (marker `scan_space_not_applied_on_impact`)"},
                     "workspace": _WORKSPACE_PROPERTY,
                     "materialized_view_id": _MV_ID_PROPERTY,
                 },
@@ -200,7 +199,7 @@ async def handle_list_tools() -> list[types.Tool]:
         types.Tool(
             name="lineai-graph-path-explain",
             description="Explain bounded paths between two graph nodes (curated HTTP API). "
-                        "Requires `from_node_id`, `to_node_id`; optional `max_depth`, `scan_space`, `workspace`, `materialized_view_id`. "
+                        "Requires `from_node_id`, `to_node_id`; optional `max_depth`, `workspace`, `materialized_view_id`. "
                         f"{_SCOPE_NOTE}",
             inputSchema={
                 "type": "object",
@@ -208,7 +207,6 @@ async def handle_list_tools() -> list[types.Tool]:
                     "from_node_id": {"type": "string"},
                     "to_node_id": {"type": "string"},
                     "max_depth": {"type": "integer"},
-                    "scan_space": {"type": "string"},
                     "workspace": _WORKSPACE_PROPERTY,
                     "materialized_view_id": _MV_ID_PROPERTY,
                 },
@@ -224,7 +222,6 @@ async def handle_list_tools() -> list[types.Tool]:
                 "properties": {
                     "seed_node_ids": {"type": "array", "items": {"type": "string"}},
                     "proposed_change_summary": {"type": "string"},
-                    "scan_space": {"type": "string"},
                     "workspace": _WORKSPACE_PROPERTY,
                     "materialized_view_id": _MV_ID_PROPERTY,
                 },
@@ -241,7 +238,6 @@ async def handle_list_tools() -> list[types.Tool]:
                 "properties": {
                     "node_id": {"type": "string"},
                     "identity_prefix": {"type": "string"},
-                    "scan_space": {"type": "string"},
                     "workspace": _WORKSPACE_PROPERTY,
                     "materialized_view_id": _MV_ID_PROPERTY,
                 },

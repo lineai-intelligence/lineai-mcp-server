@@ -104,13 +104,14 @@ class TestGraphTools(unittest.TestCase):
 
     @patch("lineai_mcp_server.handlers.graph_tools.graph_request")
     @patch("lineai_mcp_server.handlers.graph_tools.resolve_mv_id")
-    def test_search_forwards_prefer_latest_scan_and_scan_space(self, mock_mv, mock_gr):
+    def test_search_forwards_prefer_latest_scan_and_does_not_forward_scan_space(self, mock_mv, mock_gr):
         mock_mv.return_value = "mv-1"
         mock_gr.return_value = ({"data": {"nodes": [], "hits": []}}, 200, None, "")
         handle_lineai_graph_search({"query": "x", "prefer_latest_scan": True, "scan_space": "main"})
         body = mock_gr.call_args.kwargs["json_body"]
         self.assertIs(body["preferLatestScan"], True)
-        self.assertEqual(body["scanSpace"], "main")
+        self.assertNotIn("scanSpace", body)
+        self.assertNotIn("scan_space", body)
 
     @patch("lineai_mcp_server.handlers.graph_tools.graph_request")
     @patch("lineai_mcp_server.handlers.graph_tools.resolve_mv_id")

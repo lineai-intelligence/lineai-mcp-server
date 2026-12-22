@@ -897,8 +897,12 @@ class TestToolSchemas(unittest.IsolatedAsyncioTestCase):
         self.assertIn('LOWER BOUND', impact.description)
         self.assertEqual(impact.inputSchema['properties']['depth']['maximum'], 10)
         self.assertIn('upstream', impact.inputSchema['properties']['direction']['description'])
+        self.assertIn('identity_prefix', search.description)
+        self.assertIn('fully-qualified', search.description)
+        self.assertNotIn('scan_space', search.description)
         for name, tool in self.tools.items():
             self.assertTrue(tool.description.strip(), f'{name} has an empty description')
+            self.assertNotIn('scan_space', tool.inputSchema.get('properties', {}), name)
 
     async def test_all_tools_accept_workspace_and_mv_id(self):
         for name, tool in self.tools.items():
